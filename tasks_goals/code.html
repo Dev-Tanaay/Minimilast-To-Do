@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:opsz,wght@6..72,400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-high": "#282a2c",
+                        "on-tertiary": "#48262e",
+                        "inverse-surface": "#e2e2e5",
+                        "on-primary-fixed-variant": "#334d38",
+                        "surface-container": "#1e2022",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed-dim": "#b0ceb2",
+                        "on-primary": "#1c3622",
+                        "outline": "#8c928b",
+                        "on-surface": "#e2e2e5",
+                        "inverse-primary": "#4a654e",
+                        "surface-bright": "#37393b",
+                        "tertiary-fixed-dim": "#edb9c3",
+                        "on-tertiary-fixed-variant": "#613c44",
+                        "on-background": "#e2e2e5",
+                        "on-error": "#690005",
+                        "on-surface-variant": "#c2c8c0",
+                        "surface-container-highest": "#333537",
+                        "tertiary-container": "#c4949d",
+                        "on-tertiary-container": "#502d35",
+                        "primary-container": "#8ba88e",
+                        "tertiary": "#edb9c3",
+                        "surface-tint": "#b0ceb2",
+                        "surface-dim": "#121416",
+                        "on-tertiary-fixed": "#30121a",
+                        "primary": "#b0ceb2",
+                        "surface-variant": "#333537",
+                        "background": "#121416",
+                        "secondary": "#ebbf83",
+                        "surface": "#121416",
+                        "on-secondary-fixed-variant": "#5f4111",
+                        "error-container": "#93000a",
+                        "secondary-container": "#614313",
+                        "on-secondary": "#452b00",
+                        "inverse-on-surface": "#2f3133",
+                        "secondary-fixed": "#ffddb2",
+                        "surface-container-lowest": "#0c0e10",
+                        "tertiary-fixed": "#ffd9df",
+                        "on-secondary-container": "#dcb177",
+                        "error": "#ffb4ab",
+                        "on-primary-container": "#233d29",
+                        "outline-variant": "#424842",
+                        "surface-container-low": "#1a1c1e",
+                        "secondary-fixed-dim": "#ebbf83",
+                        "primary-fixed": "#cceace",
+                        "on-primary-fixed": "#07200f",
+                        "on-secondary-fixed": "#291800"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "content-max-width": "800px",
+                        "sm": "8px",
+                        "xl": "48px",
+                        "xs": "4px",
+                        "lg": "24px",
+                        "sidebar-width": "240px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "reading-body": ["Newsreader"],
+                        "reading-subtext": ["Newsreader"],
+                        "ui-small": ["Inter"],
+                        "h1": ["Inter"],
+                        "h2": ["Inter"],
+                        "ui-medium": ["Inter"]
+                    },
+                    "fontSize": {
+                        "reading-body": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "reading-subtext": ["15px", {"lineHeight": "22px", "fontWeight": "400"}],
+                        "ui-small": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                        "h1": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                        "h2": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+                        "ui-medium": ["14px", {"lineHeight": "20px", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #121416;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-ui-medium selection:bg-primary-container selection:text-on-primary-container">
+<!-- Sidebar Navigation Shell -->
+<aside class="flex flex-col fixed left-0 top-0 h-full py-8 w-[240px] border-r border-white/10 bg-[#23272A] z-50">
+<div class="px-6 mb-12">
+<h1 class="text-lg font-medium text-slate-200 tracking-widest font-['Inter']">ZenSpace</h1>
+<p class="text-xs text-slate-500 font-['Inter'] uppercase tracking-widest mt-1">Deep Work</p>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Navigation Items from JSON -->
+<a class="flex items-center gap-3 transition-colors duration-200 ease-in-out text-slate-400 hover:text-slate-200 pl-4 py-3 group" href="#">
+<span class="material-symbols-outlined text-[20px]">today</span>
+<span class="font-['Inter'] text-sm tracking-tight">Daily View</span>
+</a>
+<a class="flex items-center gap-3 transition-colors duration-200 ease-in-out text-[#8BA88E] border-l-2 border-[#8BA88E] pl-4 py-3 bg-white/5" href="#">
+<span class="material-symbols-outlined text-[20px]">checklist</span>
+<span class="font-['Inter'] text-sm tracking-tight">Tasks &amp; Goals</span>
+</a>
+<a class="flex items-center gap-3 transition-colors duration-200 ease-in-out text-slate-400 hover:text-slate-200 pl-4 py-3" href="#">
+<span class="material-symbols-outlined text-[20px]">description</span>
+<span class="font-['Inter'] text-sm tracking-tight">Documents</span>
+</a>
+<a class="flex items-center gap-3 transition-colors duration-200 ease-in-out text-slate-400 hover:text-slate-200 pl-4 py-3" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="font-['Inter'] text-sm tracking-tight">History &amp; Export</span>
+</a>
+</nav>
+<div class="mt-auto px-2">
+<a class="flex items-center gap-3 transition-colors duration-200 ease-in-out text-slate-400 hover:text-slate-200 pl-4 py-3" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="font-['Inter'] text-sm tracking-tight">Settings</span>
+</a>
+<div class="mt-6 flex items-center gap-3 px-4">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest border border-white/10 flex items-center justify-center overflow-hidden">
+<img alt="User profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8f2Zloy-y_qicp4jmI3Ulmn_h50rPOcYQ3uex0GZ4o_9EPoUf022RVaett8MFuIkrtYgxlGW6kmncGUBn1tCOIBcV8ng1dxug7vmo3Lw-X4GdLJbu3nqu_Y6ZJZhKXxWVl_JoSAArTLEkwn3zCHVBEJ_Pwhl1GQtqr4sKeHGnkkEoxweK4RRAGbVWIfCgL5DNANxvfNTQAfRyl0WzkE8w39tc8BfFE1wiGyHEjHn8YSKl0HxmWCYEcn8ndbHIgQObmOrFI3whmtE3"/>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-slate-200">Alex Chen</span>
+<span class="text-[10px] text-slate-500">Premium Plan</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Top Navigation Bar Shell -->
+<header class="flex justify-between items-center ml-[240px] px-12 py-6 max-w-[800px] bg-[#121416] sticky top-0 z-40">
+<div class="flex items-center gap-8">
+<h2 class="font-['Inter'] font-bold text-[#8BA88E] text-h1">Tasks &amp; Goals</h2>
+<div class="flex gap-4">
+<a class="text-[#8BA88E] font-bold font-['Inter'] text-ui-medium" href="#">Goals Overview</a>
+<a class="text-slate-500 hover:text-[#8BA88E] transition-all duration-300 font-['Inter'] text-ui-medium" href="#">Milestones</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-500 hover:text-[#8BA88E] transition-all duration-300">
+<span class="material-symbols-outlined">add_circle</span>
+</button>
+<button class="text-slate-500 hover:text-[#8BA88E] transition-all duration-300">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] px-12 py-8 max-w-[800px] min-h-screen">
+<!-- Dashboard Header & Search -->
+<section class="mb-xl">
+<div class="flex items-end justify-between mb-lg">
+<div>
+<span class="text-primary font-ui-small uppercase tracking-widest mb-2 block">Current Focus</span>
+<h3 class="font-h1 text-on-background">Active Strategic Goals</h3>
+</div>
+<div class="text-right">
+<span class="text-on-surface-variant font-ui-small">67% Average Completion</span>
+</div>
+</div>
+<div class="relative group">
+<input class="w-full bg-transparent border-b border-outline-variant py-3 px-0 focus:border-primary focus:ring-0 text-reading-body font-reading-body transition-all placeholder:text-outline-variant outline-none" placeholder="Filter goals or search subtasks..." type="text"/>
+<span class="absolute right-0 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline-variant">search</span>
+</div>
+</section>
+<!-- Goals Bento Grid/List -->
+<div class="space-y-md">
+<!-- Goal Card 1: Expanded View Simulation -->
+<div class="border border-white/10 rounded-lg p-lg bg-surface-container-low transition-all duration-300 hover:border-primary-container">
+<div class="flex justify-between items-start mb-md">
+<div class="flex-1">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">stars</span>
+<h4 class="font-h2 text-on-background">Q3 Product Strategy Launch</h4>
+</div>
+<p class="font-reading-subtext text-on-surface-variant mb-4">Complete redesign of the core dashboard components and user onboarding flow for 2.0 release.</p>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-outline-variant bg-surface-container text-ui-small text-on-surface-variant">
+<span class="material-symbols-outlined text-xs">description</span>
+<span>PRD_v2_final.pdf</span>
+</div>
+<div class="flex items-center gap-1.5 text-ui-small text-outline">
+<span class="material-symbols-outlined text-xs">calendar_today</span>
+<span>Due Sep 14</span>
+</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-h2 font-ui-medium text-primary">82%</span>
+</div>
+</div>
+<!-- Progress Bar -->
+<div class="w-full h-[2px] bg-surface-container-highest rounded-full mb-lg overflow-hidden">
+<div class="h-full bg-primary-container transition-all duration-500" style="width: 82%"></div>
+</div>
+<!-- Subtask Breakdown -->
+<div class="mt-lg pt-lg border-t border-white/5 space-y-3">
+<div class="flex items-center gap-3 group/task cursor-pointer">
+<span class="material-symbols-outlined text-primary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-ui-medium text-on-surface-variant line-through decoration-outline">Finalize component audit for legacy UI</span>
+</div>
+<div class="flex items-center gap-3 group/task cursor-pointer">
+<span class="material-symbols-outlined text-primary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-ui-medium text-on-surface-variant line-through decoration-outline">Review typography tokens with brand team</span>
+</div>
+<div class="flex items-center gap-3 group/task cursor-pointer">
+<div class="w-5 h-5 rounded-sm border border-outline group-hover/task:border-primary transition-colors"></div>
+<span class="text-ui-medium text-on-surface group-hover/task:text-primary transition-colors">Draft interactive prototyping in Figma</span>
+<span class="ml-auto px-2 py-0.5 rounded bg-tertiary-container/20 text-on-tertiary-container text-[10px] uppercase tracking-tighter">High Priority</span>
+</div>
+<div class="flex items-center gap-3 group/task cursor-pointer">
+<div class="w-5 h-5 rounded-sm border border-outline group-hover/task:border-primary transition-colors"></div>
+<span class="text-ui-medium text-on-surface group-hover/task:text-primary transition-colors">Setup developer handoff documentation</span>
+</div>
+</div>
+</div>
+<!-- Goal Card 2: Minimal View -->
+<div class="border border-white/10 rounded-lg p-lg bg-surface-container-low transition-all duration-300 hover:border-primary-container group">
+<div class="flex justify-between items-start">
+<div class="flex-1">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-sm">flag</span>
+<h4 class="font-h2 text-on-background">Personal Knowledge Base</h4>
+</div>
+<p class="font-reading-subtext text-on-surface-variant line-clamp-1">Consolidating notes from 5 different apps into ZenSpace vault.</p>
+<div class="flex items-center gap-4 mt-4">
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-outline-variant bg-surface-container text-ui-small text-on-surface-variant">
+<span class="material-symbols-outlined text-xs">link</span>
+<span>Notion Export</span>
+</div>
+<div class="text-ui-small text-outline">12 of 30 subtasks</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-h2 font-ui-medium text-outline group-hover:text-primary transition-colors">40%</span>
+</div>
+</div>
+<div class="w-full h-[2px] bg-surface-container-highest rounded-full mt-lg overflow-hidden">
+<div class="h-full bg-primary-container/40 group-hover:bg-primary-container transition-all duration-500" style="width: 40%"></div>
+</div>
+</div>
+<!-- Goal Card 3: Minimal View -->
+<div class="border border-white/10 rounded-lg p-lg bg-surface-container-low transition-all duration-300 hover:border-primary-container group">
+<div class="flex justify-between items-start">
+<div class="flex-1">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-sm">fitness_center</span>
+<h4 class="font-h2 text-on-background">Morning Wellness Routine</h4>
+</div>
+<p class="font-reading-subtext text-on-surface-variant line-clamp-1">Habit tracking for meditation, reading, and light exercise.</p>
+<div class="flex items-center gap-4 mt-4">
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full border border-outline-variant bg-surface-container text-ui-small text-on-surface-variant">
+<span class="material-symbols-outlined text-xs">description</span>
+<span>Habit_Stacking.pdf</span>
+</div>
+<div class="text-ui-small text-outline">Daily Recurrence</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-h2 font-ui-medium text-outline group-hover:text-primary transition-colors">100%</span>
+</div>
+</div>
+<div class="w-full h-[2px] bg-surface-container-highest rounded-full mt-lg overflow-hidden">
+<div class="h-full bg-primary-container transition-all duration-500" style="width: 100%"></div>
+</div>
+</div>
+</div>
+<!-- Inspiration Quote Section (Zen Philosophy) -->
+<section class="mt-xl pt-xl border-t border-white/5">
+<div class="relative p-xl rounded-xl overflow-hidden bg-surface-container-low border border-white/10 group">
+<div class="absolute inset-0 opacity-20 transition-opacity duration-700 group-hover:opacity-30">
+<img alt="Serene minimalist workspace" class="w-full h-full object-cover grayscale" data-alt="A peaceful and minimalist workspace with soft natural light streaming in through a window. A single wooden desk holds a sleek laptop and a ceramic mug, while a lush green plant sits in the corner. The walls are a calming shade of charcoal grey, and the overall atmosphere is one of focused tranquility and zen-like productivity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDf7vFs2eTQc1OMYohTWU4HE15gqmU5qK0GgmhIszV-MpXeLmy6RG1aRKK8NytdASI9k6TugMPC25pGVhxGMJEyW8VqEUqGvd-gsZbLFBuPiR7NcnwV5Pco_ksEUgrLnL-_eYWbIu-2jTv4JGxvTA7aJHH_A6JItUmSqp9NTiiafI3OY3sQcsSQg4MP3R69hbYOWK1RFmJlentInsfGLy2-_vCgmuWKUXv6e7tFOL-6NqMZiJzF74GcA4O4fbigTMkBiuMjKEMTlluE"/>
+</div>
+<div class="relative z-10 text-center max-w-lg mx-auto">
+<span class="material-symbols-outlined text-primary mb-4 text-3xl">format_quote</span>
+<blockquote class="font-reading-body text-on-background italic mb-6">
+                        "The way to do is to be."
+                    </blockquote>
+<cite class="font-ui-small text-outline uppercase tracking-widest">— Lao Tzu</cite>
+</div>
+</div>
+</section>
+<!-- Quick Add Section -->
+<section class="mt-xl mb-xl">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 flex items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+<span class="material-symbols-outlined">add</span>
+</div>
+<div class="flex-1">
+<input class="w-full bg-transparent border-none py-2 px-0 focus:ring-0 text-h2 font-h2 placeholder:text-outline-variant outline-none" placeholder="Start typing to create a new goal..." type="text"/>
+<div class="h-[1px] w-full bg-outline-variant transition-all duration-300 focus-within:bg-primary-container"></div>
+</div>
+</div>
+</section>
+</main>
+<!-- FAB suppressed on Dashboard per instructions, but available contextually if needed -->
+</body></html>
