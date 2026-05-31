@@ -1,136 +1,195 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import DailyView from './views/DailyView';
 import TasksGoals from './views/TasksGoals';
 import Documents from './views/Documents';
 import HistoryExport from './views/HistoryExport';
+import {
+  readStore, writeStore,
+  addDocument, deleteDocument, updateDocContent, renameDocument,
+  addTask, toggleTask, deleteTask, updateTaskLearning,
+  getHistory, getDocNames, getDocTasks,
+  getExportData, nowTimestamp,
+} from './dataStore';
 
-const INITIAL_GOALS = [
-  {
-    id: 'goal-1',
-    title: 'Redesign Brand Strategy',
-    description: 'Complete redesign of the core dashboard components and user onboarding flow for the 2.0 release.',
-    dueDate: 'Sep 14',
-    attachment: 'PRD_v2_final.pdf',
-    category: 'Q3 Strategy',
-    subtasks: [
-      { id: 'st-1-1', title: 'Finalize component audit for legacy UI',        completed: true,  time: null,      tag: 'Audit'          },
-      { id: 'st-1-2', title: 'Review typography tokens with brand team',       completed: true,  time: null,      tag: 'Design'         },
-      { id: 'st-1-3', title: 'Finalize moodboard for Q3 campaign',            completed: false, time: '10:00 AM', tag: 'Design'         },
-      { id: 'st-1-4', title: 'Review client feedback on typography',           completed: false, time: '2:30 PM',  tag: 'Design'         },
-      { id: 'st-1-5', title: 'Draft interactive prototyping in Figma',         completed: false, time: null,      tag: 'Design',   priority: 'High' },
-      { id: 'st-1-6', title: 'Setup developer handoff documentation',          completed: false, time: null,      tag: 'Infra'          },
-    ],
-  },
-  {
-    id: 'goal-2',
-    title: 'Deep Work Training',
-    description: "Consolidating notes from 5 different apps into ZenSpace vault and practising Cal Newport's depth framework.",
-    dueDate: 'Ongoing',
-    attachment: 'Habit_Stacking.pdf',
-    category: 'Reflection',
-    subtasks: [
-      { id: 'st-2-1', title: 'Read 20 pages of "Deep Work" by Cal Newport',   completed: false, time: null,  tag: 'Reading'  },
-      { id: 'st-2-2', title: 'Consolidate notes from 5 apps into ZenSpace',   completed: false, time: null,  tag: 'Vault'    },
-      { id: 'st-2-3', title: 'Onboard new collaboration tools',                completed: true,  time: null,  tag: 'Workflow' },
-    ],
-  },
-  {
-    id: 'goal-3',
-    title: 'Morning Wellness Routine',
-    description: 'Habit tracking for meditation, reading, and light exercise.',
-    dueDate: 'Daily',
-    attachment: '',
-    category: 'Wellness',
-    subtasks: [
-      { id: 'st-3-1', title: 'Meditate for 15 minutes',      completed: true, time: '6:30 AM', tag: 'Health'     },
-      { id: 'st-3-2', title: 'Journal morning reflections',   completed: true, time: '7:00 AM', tag: 'Reflection' },
-      { id: 'st-3-3', title: 'Light stretching exercises',    completed: true, time: '7:20 AM', tag: 'Health'     },
-    ],
-  },
-];
-
-const INITIAL_HISTORY = [
-  { id: 'h-1', title: 'Refactor data schema for Export Widget', tag: 'Infrastructure', time: '10:45 AM', date: 'Monday, Oct 24'   },
-  { id: 'h-2', title: 'Audit CSS variables for Zen palette',    tag: 'Design System',  time: '09:20 AM', date: 'Monday, Oct 24'   },
-  { id: 'h-3', title: 'Finalize project documentation',          tag: 'Admin',          time: '11:15 PM', date: 'Sunday, Oct 23'   },
-  { id: 'h-4', title: 'Review quarterly progress metrics',       tag: 'Strategy',       time: '06:00 PM', date: 'Sunday, Oct 23'   },
-  { id: 'h-5', title: 'Onboard new collaboration tools',         tag: 'Workflow',       time: '02:30 PM', date: 'Friday, Oct 21'   },
-];
-
-const calcProgress = (goal) => {
-  if (!goal.subtasks?.length) return 0;
-  return Math.round((goal.subtasks.filter(t => t.completed).length / goal.subtasks.length) * 100);
+const formatTimestamp = (ts) => {
+  if (!ts) return '';
+  const parts = ts.split('|');
+  if (parts.length === 2) {
+    const [datePart, timePart] = parts;
+    const d = new Date(`${datePart}T${timePart}`);
+    if (!isNaN(d.getTime())) {
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const weekday = weekdays[d.getDay()];
+      const day = String(d.getDate()).padStart(2, '0');
+      const year = d.getFullYear();
+      const hour = String(d.getHours()).padStart(2, '0');
+      const minute = String(d.getMinutes()).padStart(2, '0');
+      return `${weekday}-${day}-${year}:${hour}-${minute}`;
+    }
+  }
+  const d = new Date(ts);
+  if (!isNaN(d.getTime())) {
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const weekday = weekdays[d.getDay()];
+    const day = String(d.getDate()).padStart(2, '0');
+    const year = d.getFullYear();
+    const hour = String(d.getHours()).padStart(2, '0');
+    const minute = String(d.getMinutes()).padStart(2, '0');
+    return `${weekday}-${day}-${year}:${hour}-${minute}`;
+  }
+  return ts;
 };
 
 export default function App() {
-  const [activeTab,   setActiveTab]   = useState(() => localStorage.getItem('zs_tab')    || 'daily');
-  const [goals,       setGoals]       = useState(() => { try { return JSON.parse(localStorage.getItem('zs_goals')) || INITIAL_GOALS; } catch { return INITIAL_GOALS; }});
-  const [history,     setHistory]     = useState(() => { try { return JSON.parse(localStorage.getItem('zs_hist'))  || INITIAL_HISTORY; } catch { return INITIAL_HISTORY; }});
-  const [focusMode,   setFocusMode]   = useState(false);
-  const [flowHours,   setFlowHours]   = useState(3.5);
+  const [activeTab, setActiveTab] = useState(() => localStorage.getItem('zs_tab') || 'tasks');
+  const [globalData, setGlobalData] = useState(() => readStore());
+  const [focusMode, setFocusMode] = useState(false);
+  const [hiddenGoals, setHiddenGoals] = useState(() => {
+    try {
+      const saved = localStorage.getItem('zs_hidden_goals');
+      return saved ? new Set(JSON.parse(saved)) : new Set();
+    } catch { return new Set(); }
+  });
+  const [hiddenTasks, setHiddenTasks] = useState(() => {
+    try {
+      const saved = localStorage.getItem('zs_hidden_tasks');
+      return saved ? new Set(JSON.parse(saved)) : new Set();
+    } catch { return new Set(); }
+  });
 
-  useEffect(() => { localStorage.setItem('zs_tab',   activeTab);             }, [activeTab]);
-  useEffect(() => { localStorage.setItem('zs_goals', JSON.stringify(goals)); }, [goals]);
-  useEffect(() => { localStorage.setItem('zs_hist',  JSON.stringify(history));}, [history]);
+  useEffect(() => { localStorage.setItem('zs_tab', activeTab); }, [activeTab]);
+  useEffect(() => { writeStore(globalData); }, [globalData]);
 
-  const toggleSubtask = (goalId, taskId) => {
-    setGoals(prev => prev.map(g => {
-      if (g.id !== goalId) return g;
-      return {
-        ...g,
-        subtasks: g.subtasks.map(t => {
-          if (t.id !== taskId) return t;
-          const next = !t.completed;
-          if (next) {
-            const now  = new Date();
-            setHistory(h => [{
-              id:    `h-auto-${Date.now()}`,
-              title: t.title,
-              tag:   t.tag || g.category || 'Task',
-              time:  now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              date:  now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }),
-            }, ...h]);
-          } else {
-            setHistory(h => h.filter(e => e.title !== t.title));
-          }
-          return { ...t, completed: next };
-        }),
-      };
-    }));
+  const handleAddDocument = (name) => {
+    setGlobalData(prev => addDocument(prev, name));
   };
 
-  const addGoal = (title, description = '', category = 'Personal') => {
-    if (!title.trim()) return;
-    setGoals(prev => [...prev, {
-      id: `goal-${Date.now()}`, title, description: description || 'No description yet.',
-      dueDate: 'Flexible', attachment: '', category, subtasks: [],
-    }]);
+  const handleDeleteDocument = (name) => {
+    setGlobalData(prev => deleteDocument(prev, name));
   };
 
-  const addSubtask = (goalId, title, tag = '', time = '') => {
-    if (!title.trim()) return;
-    setGoals(prev => prev.map(g => g.id !== goalId ? g : {
-      ...g,
-      subtasks: [...g.subtasks, {
-        id: `st-${Date.now()}`, title, completed: false,
-        tag: tag || g.category || 'Task', time: time || null,
-      }],
-    }));
+  const handleUpdateDocContent = (name, content) => {
+    setGlobalData(prev => updateDocContent(prev, name, content));
   };
 
-  const totalTasks     = goals.reduce((a, g) => a + g.subtasks.length, 0);
-  const doneTasks      = goals.reduce((a, g) => a + g.subtasks.filter(t => t.completed).length, 0);
-  const remaining      = totalTasks - doneTasks;
-  const avgCompletion  = goals.length ? Math.round(goals.reduce((a, g) => a + calcProgress(g), 0) / goals.length) : 0;
+  const handleRenameDocument = (oldName, newName) => {
+    setGlobalData(prev => renameDocument(prev, oldName, newName));
+  };
+
+  const handleAddTask = (docName, taskTitle) => {
+    setGlobalData(prev => addTask(prev, docName, taskTitle));
+  };
+
+  const handleToggleTask = (docName, taskId) => {
+    setGlobalData(prev => toggleTask(prev, docName, taskId));
+  };
+
+  const handleDeleteTask = (docName, taskId) => {
+    setGlobalData(prev => deleteTask(prev, docName, taskId));
+  };
+
+  const handleHideGoal = (docName) => {
+    setHiddenGoals(prev => {
+      const next = new Set(prev);
+      next.add(docName);
+      localStorage.setItem('zs_hidden_goals', JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const handleUnhideGoal = (docName) => {
+    setHiddenGoals(prev => {
+      const next = new Set(prev);
+      next.delete(docName);
+      localStorage.setItem('zs_hidden_goals', JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const handleHideTask = (docName, taskId) => {
+    setHiddenTasks(prev => {
+      const next = new Set(prev);
+      next.add(taskId);
+      localStorage.setItem('zs_hidden_tasks', JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const handleUpdateTaskLearning = (docName, taskId, learning) => {
+    setGlobalData(prev => updateTaskLearning(prev, docName, taskId, learning));
+  };
+
+  const docNames = getDocNames(globalData);
+
+  const goals = (() => {
+    const result = [];
+    for (const [docName, docValue] of Object.entries(globalData)) {
+      if (hiddenGoals.has(docName)) continue;
+      if (docName === 'Custom') {
+        let tasks = getDocTasks(globalData, 'Custom');
+        tasks = tasks.filter(t => !hiddenTasks.has(t.id));
+        if (tasks.length > 0) {
+          result.push({
+            id: 'goal-custom',
+            title: 'Custom Tasks',
+            description: 'Standalone tasks not linked to any document.',
+            category: 'Custom',
+            subtasks: tasks,
+          });
+        }
+      } else if (docValue && docValue.subtasks && Object.keys(docValue.subtasks).length > 0) {
+        let tasks = getDocTasks(globalData, docName);
+        tasks = tasks.filter(t => !hiddenTasks.has(t.id));
+        result.push({
+          id: `goal-doc-${docName}`,
+          title: docName,
+          description: `Tasks linked to ${docName}`,
+          category: docName,
+          subtasks: tasks,
+        });
+      }
+    }
+    return result;
+  })();
+
+  const calcProgress = (goal) => {
+    if (!goal.subtasks?.length) return 0;
+    return Math.round((goal.subtasks.filter(t => t.completed).length / goal.subtasks.length) * 100);
+  };
+
+  const totalTasks = goals.reduce((a, g) => a + g.subtasks.length, 0);
+  const doneTasks = goals.reduce((a, g) => a + g.subtasks.filter(t => t.completed).length, 0);
+  const avgCompletion = goals.length ? Math.round(goals.reduce((a, g) => a + calcProgress(g), 0) / goals.length) : 0;
 
   const VIEW = {
-    daily:     <DailyView    goals={goals} toggleSubtask={toggleSubtask} calcProgress={calcProgress} addSubtask={addSubtask} remaining={remaining} flowHours={flowHours} setFlowHours={setFlowHours} />,
-    tasks:     <TasksGoals   goals={goals} toggleSubtask={toggleSubtask} calcProgress={calcProgress} addGoal={addGoal} addSubtask={addSubtask} avgCompletion={avgCompletion} />,
-    documents: <Documents    goals={goals} calcProgress={calcProgress} />,
-    history:   <HistoryExport history={history} goals={goals} />,
-    settings:  <Settings />,
+    tasks:     <TasksGoals
+                 goals={goals}
+                 globalData={globalData}
+                 toggleTask={handleToggleTask}
+                 addTask={handleAddTask}
+                 hideTask={handleHideTask}
+                 hideGoal={handleHideGoal}
+                 unhideGoal={handleUnhideGoal}
+                 hiddenGoals={hiddenGoals}
+                 updateTaskLearning={handleUpdateTaskLearning}
+                 calcProgress={calcProgress}
+                 avgCompletion={avgCompletion}
+                 docNames={docNames}
+               />,
+    documents: <Documents
+                 globalData={globalData}
+                 addDocument={handleAddDocument}
+                 deleteDocument={handleDeleteDocument}
+                 updateDocContent={handleUpdateDocContent}
+                 renameDocument={handleRenameDocument}
+                 formatTimestamp={formatTimestamp}
+               />,
+    history:   <HistoryExport
+                 globalData={globalData}
+                 docNames={docNames}
+                 formatTimestamp={formatTimestamp}
+               />,
   };
 
   return (
@@ -150,33 +209,6 @@ export default function App() {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Settings() {
-  return (
-    <div style={{ maxWidth: 560, margin: '0 auto', padding: '64px 48px' }}>
-      <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#b0ceb2', marginBottom: 8 }}>
-        Workspace
-      </p>
-      <h1 className="text-h1" style={{ color: '#e2e2e5', marginBottom: 12 }}>Settings</h1>
-      <p style={{ color: '#c2c8c0', fontSize: 15, lineHeight: 1.7, fontFamily: '"Newsreader", serif', marginBottom: 40 }}>
-        Manage your ZenSpace preferences. Reset restores all goals and history to the factory defaults.
-      </p>
-      <button
-        onClick={() => { if (confirm('Reset all data to defaults?')) { localStorage.clear(); location.reload(); } }}
-        style={{
-          width: '100%', padding: '14px 24px', background: 'transparent',
-          border: '1px solid #ffb4ab', borderRadius: 6, color: '#ffb4ab',
-          fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-          transition: 'background 0.2s',
-        }}
-        onMouseOver={e => e.currentTarget.style.background = 'rgba(255,180,171,0.05)'}
-        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-      >
-        Reset to Factory Defaults
-      </button>
     </div>
   );
 }

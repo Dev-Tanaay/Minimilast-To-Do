@@ -2,29 +2,30 @@ import React, { useState } from 'react';
 
 const GOAL_ICONS = ['stars', 'flag', 'fitness_center', 'bolt', 'explore', 'school'];
 
-export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal, addSubtask, avgCompletion }) {
-  const [query,          setQuery]          = useState('');
-  const [expandedId,     setExpandedId]     = useState(goals[0]?.id ?? null);
-  const [showGoalForm,   setShowGoalForm]   = useState(false);
-  const [subtaskInputs,  setSubtaskInputs]  = useState({});
-  const [newTitle,       setNewTitle]       = useState('');
-  const [newDesc,        setNewDesc]        = useState('');
-  const [newCat,         setNewCat]         = useState('Personal');
+export default function TasksGoals({ goals, globalData, toggleTask, addTask, hideTask, hideGoal, unhideGoal, hiddenGoals, updateTaskLearning, calcProgress, avgCompletion, docNames }) {
+  const [query, setQuery] = useState('');
+  const [expandedId, setExpandedId] = useState(goals[0]?.id ?? null);
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [subtaskInputs, setSubtaskInputs] = useState({});
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDoc, setNewTaskDoc] = useState('Custom');
 
-  const submitGoal = e => {
+  const submitTask = e => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
-    addGoal(newTitle.trim(), newDesc.trim(), newCat);
-    setNewTitle(''); setNewDesc(''); setNewCat('Personal');
-    setShowGoalForm(false);
+    if (!newTaskTitle.trim()) return;
+    addTask(newTaskDoc, newTaskTitle.trim());
+    unhideGoal(newTaskDoc);
+    setNewTaskTitle('');
+    setShowTaskForm(false);
   };
 
-  const submitSubtask = (goalId, e) => {
+  const submitSubtask = (docName, e) => {
     e.preventDefault();
-    const v = subtaskInputs[goalId] ?? '';
+    const v = subtaskInputs[docName] ?? '';
     if (!v.trim()) return;
-    addSubtask(goalId, v.trim());
-    setSubtaskInputs(p => ({ ...p, [goalId]: '' }));
+    addTask(docName, v.trim());
+    unhideGoal(docName);
+    setSubtaskInputs(p => ({ ...p, [docName]: '' }));
   };
 
   const filtered = goals.filter(g => {
@@ -37,8 +38,6 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
 
   return (
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '40px 48px 80px' }}>
-
-      {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 28 }}>
         <div>
           <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#b0ceb2', marginBottom: 6 }}>
@@ -55,7 +54,6 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
         </div>
       </div>
 
-      {/* ── Search ── */}
       <div style={{ position: 'relative', marginBottom: 32 }}>
         <span className="material-symbols-outlined" style={{
           position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)',
@@ -73,17 +71,75 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
         />
       </div>
 
-      {/* ── Goal cards ── */}
       <div className="stagger" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {filtered.length === 0 && (
-          <p style={{ textAlign: 'center', padding: '48px 0', color: '#8c928b', fontStyle: 'italic', fontFamily: '"Newsreader",serif' }}>
-            No goals match your search.
-          </p>
-        )}
+
+        <div style={{ marginTop: 32 }}>
+          {!showTaskForm ? (
+            <button
+              onClick={() => setShowTaskForm(true)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 14, width: '100%',
+                padding: '16px 20px', borderRadius: 10,
+                border: '1px dashed rgba(176,206,178,0.2)', background: 'transparent',
+                cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s',
+              }}
+              onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(176,206,178,0.5)'}
+              onMouseOut={e => e.currentTarget.style.borderColor = 'rgba(176,206,178,0.2)'}
+            >
+              <div style={{
+                width: 36, height: 36, borderRadius: '50%',
+                background: 'rgba(176,206,178,0.1)', border: '1px solid rgba(176,206,178,0.2)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}>
+                <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#b0ceb2' }}>add</span>
+              </div>
+              <div style={{ textAlign: 'left' }}>
+                <p style={{ fontSize: 14, fontWeight: 600, color: '#8ba88e', marginBottom: 2 }}>Add New Task</p>
+                <p style={{ fontSize: 12, color: '#6b7280' }}>Create a task linked to a document or standalone</p>
+              </div>
+            </button>
+          ) : (
+            <form className="animate-fade-in card" style={{ padding: 24 }} onSubmit={submitTask}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                <h3 style={{ fontSize: 15, fontWeight: 600, color: '#e2e2e5' }}>New Task</h3>
+                <button type="button" onClick={() => setShowTaskForm(false)}
+                  style={{ background: 'none', border: 'none', color: '#8c928b', cursor: 'pointer', fontSize: 13 }}>
+                  Cancel
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <Field label="Task title" required>
+                  <input required value={newTaskTitle} onChange={e => setNewTaskTitle(e.target.value)}
+                    placeholder="e.g. Review quarterly metrics" style={inputStyle} />
+                </Field>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <Field label="Document">
+                    <select value={newTaskDoc} onChange={e => setNewTaskDoc(e.target.value)}
+                      style={{ ...inputStyle, cursor: 'pointer' }}>
+                      <option value="Custom">Custom</option>
+                      {docNames.map(name => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label=" ">
+                    <button type="submit" style={{
+                      width: '100%', padding: '10px', background: '#b0ceb2', color: '#1c3622',
+                      border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700,
+                      cursor: 'pointer', fontFamily: 'inherit',
+                    }}>Create Task</button>
+                  </Field>
+                </div>
+              </div>
+            </form>
+          )}
+        </div>
+
         {filtered.map((goal, idx) => {
-          const pct        = calcProgress(goal);
+          const pct = calcProgress(goal);
           const isExpanded = expandedId === goal.id;
-          const icon       = GOAL_ICONS[idx % GOAL_ICONS.length];
+          const icon = GOAL_ICONS[idx % GOAL_ICONS.length];
+          const docName = goal.category;
 
           return (
             <div
@@ -92,9 +148,7 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
               style={{ padding: 20, cursor: isExpanded ? 'default' : 'pointer' }}
               onClick={() => !isExpanded && setExpandedId(goal.id)}
             >
-              {/* Card header */}
               <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 14 }}>
-                {/* Icon */}
                 <div style={{
                   width: 36, height: 36, borderRadius: 8, flexShrink: 0,
                   background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
@@ -108,14 +162,15 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
                   }}>{icon}</span>
                 </div>
 
-                {/* Title & desc */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <h3 style={{ fontSize: 15, fontWeight: 600, color: '#e2e2e5' }}>{goal.title}</h3>
                     <span style={{
                       fontSize: 10, padding: '2px 7px', borderRadius: 4,
-                      background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                      color: '#8c928b', letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 500,
+                      background: docName === 'Custom' ? 'rgba(176,206,178,0.08)' : 'rgba(255,255,255,0.04)',
+                      border: `1px solid ${docName === 'Custom' ? 'rgba(176,206,178,0.2)' : 'rgba(255,255,255,0.08)'}`,
+                      color: docName === 'Custom' ? '#b0ceb2' : '#8c928b',
+                      letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 500,
                     }}>{goal.category}</span>
                   </div>
                   <p style={{
@@ -125,12 +180,31 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
                   }}>{goal.description}</p>
                 </div>
 
-                {/* % + collapse */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                   <span style={{
                     fontSize: 16, fontWeight: 700, color: pct === 100 ? '#b0ceb2' : '#8ba88e',
                     fontFamily: 'monospace',
+                    marginRight: 4,
                   }}>{pct}%</span>
+
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      hideGoal(docName);
+                    }}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      color: '#6b7280', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      padding: 2, transition: 'color 0.15s',
+                    }}
+                    onMouseOver={e => e.currentTarget.style.color = '#ef4444'}
+                    onMouseOut={e => e.currentTarget.style.color = '#6b7280'}
+                    title="Hide this goal from view"
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>delete</span>
+                  </button>
+
                   {isExpanded && (
                     <button
                       onClick={e => { e.stopPropagation(); setExpandedId(null); }}
@@ -142,25 +216,18 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
                 </div>
               </div>
 
-              {/* Progress */}
               <div className="progress-bar" style={{ marginBottom: isExpanded ? 20 : 0 }}>
                 <div className="progress-fill" style={{ width: `${pct}%` }} />
               </div>
 
-              {/* Meta chips */}
               {!isExpanded && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                  <span className="tag-pill">
-                    <span className="material-symbols-outlined" style={{ fontSize: 12 }}>calendar_today</span>
-                    {goal.dueDate}
-                  </span>
                   <span className="tag-pill">
                     {goal.subtasks.filter(t => t.completed).length}/{goal.subtasks.length} done
                   </span>
                 </div>
               )}
 
-              {/* Expanded subtasks */}
               {isExpanded && (
                 <div className="animate-fade-in" onClick={e => e.stopPropagation()}>
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 16 }}>
@@ -171,23 +238,27 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 12 }}>
                         {goal.subtasks.map(task => (
-                          <SubtaskRow key={task.id} task={task} onToggle={() => toggleSubtask(goal.id, task.id)} />
+                          <SubtaskRow
+                            key={task.id}
+                            task={task}
+                            onToggle={() => toggleTask(docName, task.id)}
+                            onDelete={() => hideTask(docName, task.id)}
+                            onUpdateLearning={(newVal) => updateTaskLearning(docName, task.id, newVal)}
+                          />
                         ))}
                       </div>
                     )}
-
-                    {/* Add subtask */}
-                    <form onSubmit={e => submitSubtask(goal.id, e)}
+                    <form onSubmit={e => submitSubtask(docName, e)}
                       style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <span className="material-symbols-outlined" style={{ fontSize: 16, color: '#424842' }}>add</span>
                       <input
                         placeholder="Add subtask…"
-                        value={subtaskInputs[goal.id] ?? ''}
-                        onChange={e => setSubtaskInputs(p => ({ ...p, [goal.id]: e.target.value }))}
+                        value={subtaskInputs[docName] ?? ''}
+                        onChange={e => setSubtaskInputs(p => ({ ...p, [docName]: e.target.value }))}
                         style={{ flex: 1, fontSize: 13, color: '#d1d5db', border: 'none', background: 'transparent' }}
                       />
-                      {subtaskInputs[goal.id]?.trim() && (
+                      {subtaskInputs[docName]?.trim() && (
                         <button type="submit" style={{
                           fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 4,
                           background: 'rgba(176,206,178,0.1)', border: '1px solid rgba(176,206,178,0.25)',
@@ -203,7 +274,6 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
         })}
       </div>
 
-      {/* ── Zen quote ── */}
       <div style={{
         marginTop: 48, padding: '40px 32px', borderRadius: 12,
         background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)',
@@ -229,106 +299,101 @@ export default function TasksGoals({ goals, toggleSubtask, calcProgress, addGoal
           </cite>
         </div>
       </div>
-
-      {/* ── Add goal button / form ── */}
-      <div style={{ marginTop: 32 }}>
-        {!showGoalForm ? (
-          <button
-            onClick={() => setShowGoalForm(true)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 14, width: '100%',
-              padding: '16px 20px', borderRadius: 10,
-              border: '1px dashed rgba(176,206,178,0.2)', background: 'transparent',
-              cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s',
-            }}
-            onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(176,206,178,0.5)'}
-            onMouseOut={e  => e.currentTarget.style.borderColor = 'rgba(176,206,178,0.2)'}
-          >
-            <div style={{
-              width: 36, height: 36, borderRadius: '50%',
-              background: 'rgba(176,206,178,0.1)', border: '1px solid rgba(176,206,178,0.2)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#b0ceb2' }}>add</span>
-            </div>
-            <div style={{ textAlign: 'left' }}>
-              <p style={{ fontSize: 14, fontWeight: 600, color: '#8ba88e', marginBottom: 2 }}>Establish New Strategic Goal</p>
-              <p style={{ fontSize: 12, color: '#6b7280' }}>Define a core objective for this cycle</p>
-            </div>
-          </button>
-        ) : (
-          <form className="animate-fade-in card" style={{ padding: 24 }} onSubmit={submitGoal}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 600, color: '#e2e2e5' }}>New Strategic Goal</h3>
-              <button type="button" onClick={() => setShowGoalForm(false)}
-                style={{ background: 'none', border: 'none', color: '#8c928b', cursor: 'pointer', fontSize: 13 }}>
-                Cancel
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <Field label="Goal title" required>
-                <input required value={newTitle} onChange={e => setNewTitle(e.target.value)}
-                  placeholder="e.g. Q4 Revenue Strategy" style={inputStyle} />
-              </Field>
-              <Field label="Objective">
-                <textarea value={newDesc} onChange={e => setNewDesc(e.target.value)}
-                  placeholder="What does success look like?" rows={2}
-                  style={{ ...inputStyle, resize: 'none' }} />
-              </Field>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <Field label="Category">
-                  <input value={newCat} onChange={e => setNewCat(e.target.value)}
-                    placeholder="e.g. Strategy, Health" style={inputStyle} />
-                </Field>
-                <Field label=" ">
-                  <button type="submit" style={{
-                    width: '100%', padding: '10px', background: '#b0ceb2', color: '#1c3622',
-                    border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700,
-                    cursor: 'pointer', fontFamily: 'inherit',
-                  }}>Create Goal</button>
-                </Field>
-              </div>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+    </div >
   );
 }
 
-function SubtaskRow({ task, onToggle }) {
+function SubtaskRow({ task, onToggle, onDelete, onUpdateLearning }) {
   const [hovered, setHovered] = useState(false);
+  const [learningVal, setLearningVal] = useState(task.learning || '');
+
+  React.useEffect(() => {
+    setLearningVal(task.learning || '');
+  }, [task.learning]);
+
+  const handleBlur = () => {
+    if (learningVal !== task.learning) {
+      onUpdateLearning(learningVal);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.target.blur();
+    }
+  };
+
   return (
     <div
-      onClick={onToggle}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        padding: '8px 10px', borderRadius: 6, cursor: 'pointer',
-        background: hovered ? 'rgba(255,255,255,0.03)' : 'transparent',
-        transition: 'background 0.15s',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        padding: '10px 12px',
+        borderRadius: 8,
+        background: hovered ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)',
+        border: '1px solid rgba(255,255,255,0.02)',
+        marginBottom: 6,
+        transition: 'all 0.15s',
       }}
     >
-      <div className={`task-check ${task.completed ? 'done' : ''}`}>
-        {task.completed && (
-          <span className="material-symbols-outlined" style={{ fontSize: 11, color: '#b0ceb2', fontVariationSettings: "'FILL' 1" }}>check</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div
+          onClick={onToggle}
+          className={`task-check ${task.completed ? 'done' : ''}`}
+          style={{ cursor: 'pointer' }}
+        >
+          {task.completed && (
+            <span className="material-symbols-outlined" style={{ fontSize: 11, color: '#b0ceb2', fontVariationSettings: "'FILL' 1" }}>check</span>
+          )}
+        </div>
+        <span
+          onClick={onToggle}
+          style={{
+            flex: 1, fontSize: 13, color: task.completed ? '#6b7280' : '#d1d5db',
+            textDecoration: task.completed ? 'line-through' : 'none', textDecorationColor: '#424842',
+            cursor: 'pointer',
+            fontWeight: 500,
+          }}
+        >{task.title}</span>
+        {hovered && (
+          <button
+            onClick={e => { e.stopPropagation(); onDelete(); }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: '#6b7280' }}
+            title="Hide task"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
+          </button>
         )}
       </div>
-      <span style={{
-        flex: 1, fontSize: 13, color: task.completed ? '#6b7280' : '#d1d5db',
-        textDecoration: task.completed ? 'line-through' : 'none', textDecorationColor: '#424842',
-      }}>{task.title}</span>
-      {task.priority && (
-        <span style={{
-          fontSize: 10, padding: '2px 6px', borderRadius: 4,
-          background: 'rgba(237,185,195,0.1)', color: '#edb9c3',
-          border: '1px solid rgba(237,185,195,0.2)', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
-        }}>{task.priority}</span>
-      )}
-      {!task.priority && task.tag && (
-        <span className="tag-pill">{task.tag}</span>
-      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 26 }}>
+        <span className="material-symbols-outlined" style={{ fontSize: 13, color: '#8ba88e', opacity: 0.7 }}>psychology</span>
+        <input
+          type="text"
+          value={learningVal}
+          onChange={e => setLearningVal(e.target.value)}
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
+          placeholder="Add key learning or takeaway…"
+          style={{
+            flex: 1,
+            background: 'transparent',
+            border: 'none',
+            borderBottom: learningVal ? '1px solid rgba(139,168,142,0.2)' : '1px dashed rgba(255,255,255,0.1)',
+            fontSize: 12,
+            color: '#b0ceb2',
+            fontStyle: 'italic',
+            fontFamily: '"Newsreader", serif',
+            padding: '2px 0',
+            outline: 'none',
+            transition: 'border-color 0.2s',
+          }}
+          onFocus={e => e.target.style.borderBottomColor = 'rgba(176,206,178,0.6)'}
+        />
+      </div>
     </div>
   );
 }

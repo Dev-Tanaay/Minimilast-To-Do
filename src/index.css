@@ -309,3 +309,7 @@ input::placeholder, textarea::placeholder { color: #424842; }
 
 /* ── Divider ── */
 .divider { height: 1px; background: rgba(255,255,255,0.05); }
+
+.subtask-item-hover:hover {
+  background: rgba(255,255,255,0.03);
+}

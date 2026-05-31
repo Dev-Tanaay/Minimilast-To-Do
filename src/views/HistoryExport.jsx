@@ -1,46 +1,34 @@
 import React, { useState } from 'react';
+import { getHistory, getExportData } from '../dataStore';
 
-export default function HistoryExport({ history, goals }) {
-  const [filterGoal,      setFilterGoal]      = useState('all');
-  const [showInsight,     setShowInsight]      = useState(false);
+export default function HistoryExport({ globalData, docNames, formatTimestamp }) {
+  const [filterDoc, setFilterDoc] = useState('all');
 
-  /* Group logs by date */
+  /* Get history from global data — completed tasks sorted descending */
+  const history = getHistory(globalData, filterDoc);  /* Group logs by date for timeline display */
   const grouped = history.reduce((acc, log) => {
-    if (filterGoal !== 'all') {
-      const g = goals.find(g => g.id === filterGoal);
-      if (g) {
-        const match = log.tag.toLowerCase().includes(g.category.toLowerCase())
-          || g.title.toLowerCase().includes(log.tag.toLowerCase());
-        if (!match) return acc;
+    const dateStr = (() => {
+      const ts = log.end_time || log.start_time;
+      if (!ts) return 'Unknown';
+      // Parse "yyyy-mm-dd|hh:mm:ss" format
+      const parts = ts.split('|');
+      if (parts.length === 2) {
+        const d = new Date(`${parts[0]}T${parts[1]}`);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+        }
       }
-    }
-    if (!acc[log.date]) acc[log.date] = [];
-    acc[log.date].push(log);
+      return 'Unknown';
+    })();
+    if (!acc[dateStr]) acc[dateStr] = [];
+    acc[dateStr].push(log);
     return acc;
   }, {});
 
   const dates = Object.keys(grouped);
 
-  /* Export stats */
-  const completedRate = goals.length
-    ? Math.round(goals.reduce((a, g) => {
-        if (!g.subtasks.length) return a + 100;
-        return a + Math.round((g.subtasks.filter(t => t.completed).length / g.subtasks.length) * 100);
-      }, 0) / goals.length)
-    : 0;
-
-  const exportData = {
-    user_id: 'ZEN_9421', username: 'Alex Chen',
-    period: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-    metrics: { completion_rate: `${completedRate}%`, deep_work_hours: 142.5, entries: history.length },
-    goals: goals.map(g => ({
-      id: g.id, title: g.title,
-      completion: g.subtasks.length
-        ? `${Math.round((g.subtasks.filter(t => t.completed).length / g.subtasks.length) * 100)}%`
-        : '0%',
-    })),
-    logs: history.slice(0, 10).map(l => ({ title: l.title, tag: l.tag, time: l.time, date: l.date })),
-  };
+  /* Export the full global JSON */
+  const exportData = getExportData(globalData);
 
   const download = () => {
     const a = document.createElement('a');
@@ -48,6 +36,22 @@ export default function HistoryExport({ history, goals }) {
     a.download = `zenspace_${Date.now()}.json`;
     a.click();
   };
+
+  /* Stats */
+  const totalTasks = (() => {
+    let count = 0;
+    for (const [docName, docValue] of Object.entries(globalData)) {
+      if (docName === 'Custom') {
+        count += Object.values(docValue).filter(v => typeof v === 'object' && v.tasks).length;
+      } else if (docValue && docValue.subtasks) {
+        count += Object.keys(docValue.subtasks).length;
+      }
+    }
+    return count;
+  })();
+
+  const completedTasks = history.filter(h => h.checked).length;
+  const completionRate = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 0, height: 'calc(100vh - 73px)', overflow: 'hidden' }}>
@@ -57,16 +61,17 @@ export default function HistoryExport({ history, goals }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
           <h2 style={{ fontSize: 20, fontWeight: 600, color: '#e2e2e5' }}>Archive Activity</h2>
           <select
-            value={filterGoal}
-            onChange={e => setFilterGoal(e.target.value)}
+            value={filterDoc}
+            onChange={e => setFilterDoc(e.target.value)}
             style={{
               background: '#1a1c1e', border: '1px solid rgba(255,255,255,0.1)',
               borderRadius: 6, padding: '5px 10px', fontSize: 12, color: '#d1d5db',
               cursor: 'pointer', fontFamily: 'inherit',
             }}
           >
-            <option value="all">All Goals</option>
-            {goals.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+            <option value="all">All</option>
+            <option value="Custom">Custom</option>
+            {docNames.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
         </div>
 
@@ -77,7 +82,7 @@ export default function HistoryExport({ history, goals }) {
           }}>
             <span className="material-symbols-outlined" style={{ fontSize: 36, color: '#424842', display: 'block', marginBottom: 12 }}>event_busy</span>
             <p style={{ fontFamily: '"Newsreader",serif', fontStyle: 'italic', fontSize: 15, color: '#8c928b', lineHeight: 1.6 }}>
-              No archived logs yet. Complete some tasks to build your history.
+              No archived logs yet. Add some tasks to build your history.
             </p>
           </div>
         ) : (
@@ -117,19 +122,40 @@ export default function HistoryExport({ history, goals }) {
                         transition: 'border-color 0.15s',
                       }}
                         onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(176,206,178,0.2)'}
-                        onMouseOut={e  => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'}
+                        onMouseOut={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'}
                       >
-                        <div>
-                          <p style={{ fontSize: 13, fontWeight: 500, color: '#d1d5db', marginBottom: 4 }}>{log.title}</p>
-                          <p style={{ fontSize: 11, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span className="material-symbols-outlined" style={{ fontSize: 12 }}>flag</span>
-                            {log.tag} · {log.time}
+                        <div style={{ flex: 1, minWidth: 0, marginRight: 16 }}>
+                          <p style={{ fontSize: 13, fontWeight: 500, color: log.checked ? '#d1d5db' : '#8c928b', marginBottom: 4 }}>
+                            {log.title}
                           </p>
+                          <p style={{ fontSize: 11, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 6, marginBottom: log.learning ? 6 : 0 }}>
+                            <span className="material-symbols-outlined" style={{ fontSize: 12 }}>flag</span>
+                            {log.tag}
+                            <span> · {log.checked ? `Completed: ${formatTimestamp(log.end_time)}` : `Created: ${formatTimestamp(log.start_time)}`}</span>
+                          </p>
+                          {log.learning && (
+                            <div style={{
+                              display: 'flex', alignItems: 'center', gap: 6,
+                              padding: '4px 8px', borderRadius: 4,
+                              background: 'rgba(176,206,178,0.05)', border: '1px solid rgba(176,206,178,0.1)',
+                              fontSize: 11, color: '#b0ceb2', fontStyle: 'italic',
+                              fontFamily: '"Newsreader", serif',
+                            }}>
+                              <span className="material-symbols-outlined" style={{ fontSize: 12, color: '#8ba88e' }}>psychology</span>
+                              <span>{log.learning}</span>
+                            </div>
+                          )}
                         </div>
-                        <span className="material-symbols-outlined" style={{
-                          fontSize: 20, color: '#8ba88e', flexShrink: 0,
-                          fontVariationSettings: "'FILL' 1",
-                        }}>check_circle</span>
+                        {log.checked ? (
+                          <span className="material-symbols-outlined" style={{
+                            fontSize: 20, color: '#8ba88e', flexShrink: 0,
+                            fontVariationSettings: "'FILL' 1",
+                          }}>check_circle</span>
+                        ) : (
+                          <span className="material-symbols-outlined" style={{
+                            fontSize: 20, color: '#424842', flexShrink: 0,
+                          }}>radio_button_unchecked</span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -145,6 +171,24 @@ export default function HistoryExport({ history, goals }) {
         borderLeft: '1px solid rgba(255,255,255,0.05)',
         background: '#0f1113', overflowY: 'auto', padding: '32px 24px',
       }} className="custom-scroll">
+
+        {/* Stats cards */}
+        {/* <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
+          <div style={{
+            padding: '16px', borderRadius: 10,
+            background: '#1a1c1e', border: '1px solid rgba(255,255,255,0.06)',
+          }}>
+            <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 6 }}>Completed</p>
+            <p style={{ fontSize: 22, fontWeight: 700, color: '#b0ceb2', fontFamily: 'monospace' }}>{completedTasks}</p>
+          </div>
+          <div style={{
+            padding: '16px', borderRadius: 10,
+            background: '#1a1c1e', border: '1px solid rgba(255,255,255,0.06)',
+          }}>
+            <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 6 }}>Rate</p>
+            <p style={{ fontSize: 22, fontWeight: 700, color: '#b0ceb2', fontFamily: 'monospace' }}>{completionRate}%</p>
+          </div>
+        </div> */}
 
         {/* Export card */}
         <div style={{
@@ -163,7 +207,7 @@ export default function HistoryExport({ history, goals }) {
             <h3 style={{ fontSize: 16, fontWeight: 600, color: '#e2e2e5' }}>Export Data</h3>
           </div>
           <p style={{ fontSize: 13, color: '#8c928b', lineHeight: 1.6, fontFamily: '"Newsreader",serif', marginBottom: 20 }}>
-            Download your completion history and focus metrics as structured JSON.
+            Download the full global JSON — all documents, tasks, and history.
           </p>
 
           {/* JSON preview */}
@@ -173,7 +217,6 @@ export default function HistoryExport({ history, goals }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
               <span style={{ fontSize: 10, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>JSON Preview</span>
-              <span style={{ fontSize: 10, color: '#424842', fontFamily: 'monospace' }}>v1.2</span>
             </div>
             <div style={{ maxHeight: 200, overflowY: 'auto' }} className="custom-scroll">
               <pre style={{ fontSize: 11, color: '#8ba88e', fontFamily: 'monospace', whiteSpace: 'pre-wrap', lineHeight: 1.6, margin: 0 }}>
@@ -189,121 +232,40 @@ export default function HistoryExport({ history, goals }) {
             fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'filter 0.15s',
+            marginBottom: (typeof window !== 'undefined' && window.electronAPI) ? 10 : 0
           }}
             onMouseOver={e => e.currentTarget.style.filter = 'brightness(1.08)'}
-            onMouseOut={e  => e.currentTarget.style.filter = 'brightness(1)'}
+            onMouseOut={e => e.currentTarget.style.filter = 'brightness(1)'}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18, fontVariationSettings: "'wght' 500" }}>download</span>
-            Export All History
+            Export Global JSON
           </button>
 
-          {/* Stats footer */}
-          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-            {[
-              ['Completion rate', `${completedRate}%`],
-              ['Total entries',   `${history.length} items`],
-              ['Goals tracked',   `${goals.length}`],
-            ].map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 12 }}>
-                <span style={{ color: '#6b7280' }}>{k}</span>
-                <span style={{ color: '#d1d5db', fontFamily: 'monospace', fontWeight: 600 }}>{v}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Insight card */}
-        <div
-          onClick={() => setShowInsight(true)}
-          style={{
-            borderRadius: 12, border: '1px solid rgba(255,255,255,0.07)',
-            background: '#1a1c1e', padding: '16px 20px', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            transition: 'border-color 0.2s',
-          }}
-          onMouseOver={e => e.currentTarget.style.borderColor = 'rgba(235,191,131,0.3)'}
-          onMouseOut={e  => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{
-              width: 38, height: 38, borderRadius: 8,
-              background: 'rgba(235,191,131,0.1)', border: '1px solid rgba(235,191,131,0.15)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#ebbf83' }}>auto_graph</span>
-            </div>
-            <div>
-              <p style={{ fontSize: 13, fontWeight: 600, color: '#d1d5db', marginBottom: 2 }}>Generate Insight Report</p>
-              <p style={{ fontSize: 11, color: '#6b7280' }}>AI-powered pattern summary</p>
-            </div>
-          </div>
-          <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#6b7280' }}>chevron_right</span>
+          {typeof window !== 'undefined' && window.electronAPI && (
+            <button 
+              onClick={() => window.electronAPI.openStorageFolder()} 
+              style={{
+                width: '100%', padding: '12px', borderRadius: 8,
+                background: 'rgba(176,206,178,0.1)', color: '#b0ceb2', border: '1px solid rgba(176,206,178,0.3)',
+                fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                transition: 'all 0.15s',
+              }}
+              onMouseOver={e => {
+                e.currentTarget.style.background = 'rgba(176,206,178,0.2)';
+                e.currentTarget.style.borderColor = 'rgba(176,206,178,0.5)';
+              }}
+              onMouseOut={e => {
+                e.currentTarget.style.background = 'rgba(176,206,178,0.1)';
+                e.currentTarget.style.borderColor = 'rgba(176,206,178,0.3)';
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>folder_open</span>
+              Open Storage Folder
+            </button>
+          )}
         </div>
       </div>
-
-      {/* ── Insight Modal ── */}
-      {showInsight && (
-        <div
-          onClick={() => setShowInsight(false)}
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            zIndex: 100, backdropFilter: 'blur(6px)', padding: 24,
-          }}
-        >
-          <div
-            className="animate-scale-up"
-            onClick={e => e.stopPropagation()}
-            style={{
-              maxWidth: 480, width: '100%', background: '#1e2022',
-              border: '1px solid rgba(235,191,131,0.2)', borderRadius: 16,
-              padding: 32, position: 'relative', boxShadow: '0 24px 80px rgba(0,0,0,0.6)',
-            }}
-          >
-            <button onClick={() => setShowInsight(false)} style={{
-              position: 'absolute', top: 16, right: 16,
-              background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span>
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20, paddingBottom: 16, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 20, color: '#ebbf83' }}>auto_graph</span>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#e2e2e5' }}>Deep Focus Insight</h3>
-            </div>
-
-            <div style={{ fontFamily: '"Newsreader",serif', fontSize: 16, color: '#c2c8c0', lineHeight: 1.8, marginBottom: 20 }}>
-              <p style={{ marginBottom: 16 }}>
-                Hello Alex. Your current cycle shows a strong affinity for{' '}
-                <strong style={{ color: '#b0ceb2' }}>Strategic Design</strong> and{' '}
-                <strong style={{ color: '#ebbf83' }}>Wellness Routines</strong>.
-              </p>
-              <p style={{ marginBottom: 16 }}>
-                With an average completion rate of{' '}
-                <strong style={{ color: '#b0ceb2' }}>{completedRate}%</strong>, your focus is
-                exceptionally balanced. Sustained sessions of ~3.5 hours indicate healthy deep work cycles.
-              </p>
-              <blockquote style={{
-                borderLeft: '2px solid #ebbf83', paddingLeft: 16,
-                fontStyle: 'italic', color: '#8c928b', fontSize: 14, lineHeight: 1.7,
-              }}>
-                "By doing nothing, everything is done." A slow, intentional pace is the cornerstone of creative endurance.
-              </blockquote>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowInsight(false)} style={{
-                padding: '9px 20px', background: '#ebbf83', color: '#452b00',
-                border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                cursor: 'pointer', fontFamily: 'inherit', letterSpacing: '0.04em', textTransform: 'uppercase',
-              }}>
-                Acknowledge
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
